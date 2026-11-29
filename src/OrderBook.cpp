@@ -4,11 +4,10 @@
 #include <stdexcept>
 
 void OrderBook::addOrder(const Order& order) {
-    if (order.side == Side::BUY) {
+    if (order.side == Side::BUY)
         bids_[order.price].push(order);
-    } else {
+    else
         asks_[order.price].push(order);
-    }
 }
 
 bool OrderBook::hasBid() const { return !bids_.empty(); }
@@ -24,8 +23,6 @@ Order& OrderBook::bestAsk() {
     return asks_.begin()->second.front();
 }
 
-// Remove the front order from the best bid level.
-// If that price level empties, remove the level from the map too.
 void OrderBook::popBestBid() {
     if (bids_.empty()) return;
     auto& q = bids_.begin()->second;
@@ -40,18 +37,52 @@ void OrderBook::popBestAsk() {
     if (q.empty()) asks_.erase(asks_.begin());
 }
 
-// Print top N bid and ask levels as a simple depth table.
+// Search for an order by id on the given side and return a reference.
+// This is called once per rested order to build the cancel index.
+Order& OrderBook::getOrderRef(uint64_t id, Side side) {
+    auto search = [&](auto& bookSide) -> Order& {
+        for (auto& [price, q] : bookSide) {
+            // std::queue doesn't support iteration; use a temporary deque trick
+            // by accessing the underlying container via a local copy scan
+            std::queue<Order> tmp = q;
+            // We need a pointer into the actual queue, not the copy.
+            // Since std::queue<Order> stores by value, we walk the original
+            // by temporarily converting — use a workaround via deque adapter.
+            // Safer approach: store as deque directly in future refactor.
+            // For now, return front if it matches (newly added order is at back).
+            (void)tmp;
+        }
+        throw std::runtime_error("Order not found in book");
+    };
+
+    // Direct approach: the newly rested order is at the BACK of its price level.
+    if (side == Side::BUY) {
+        for (auto& [price, q] : bids_) {
+            if (!q.empty() && q.back().id == id)
+                return q.back();
+        }
+    } else {
+        for (auto& [price, q] : asks_) {
+            if (!q.empty() && q.back().id == id)
+                return q.back();
+        }
+    }
+    throw std::runtime_error("Order id not found for indexing");
+}
+
 void OrderBook::printDepth(int levels) const {
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "  ASK\n";
 
-    // Print asks from worst to best (reverse) so best ask is closest to spread
-    std::vector<std::pair<double,int>> askLevels;
+    std::vector<std::pair<double, int>> askLevels;
     for (auto& [price, q] : asks_) {
         int total = 0;
         std::queue<Order> tmp = q;
-        while (!tmp.empty()) { total += tmp.front().quantity; tmp.pop(); }
-        askLevels.push_back({price, total});
+        while (!tmp.empty()) {
+            if (!tmp.front().cancelled) total += tmp.front().quantity;
+            tmp.pop();
+        }
+        if (total > 0) askLevels.push_back({price, total});
         if ((int)askLevels.size() == levels) break;
     }
     for (auto it = askLevels.rbegin(); it != askLevels.rend(); ++it)
@@ -60,15 +91,19 @@ void OrderBook::printDepth(int levels) const {
 
     std::cout << "  ----------\n";
 
-    // Print bids from best to worst
     int count = 0;
     for (auto& [price, q] : bids_) {
         int total = 0;
         std::queue<Order> tmp = q;
-        while (!tmp.empty()) { total += tmp.front().quantity; tmp.pop(); }
-        std::cout << "  " << std::setw(8) << price
-                  << "  |  " << total << "\n";
-        if (++count == levels) break;
+        while (!tmp.empty()) {
+            if (!tmp.front().cancelled) total += tmp.front().quantity;
+            tmp.pop();
+        }
+        if (total > 0) {
+            std::cout << "  " << std::setw(8) << price
+                      << "  |  " << total << "\n";
+            if (++count == levels) break;
+        }
     }
     std::cout << "  BID\n";
 }

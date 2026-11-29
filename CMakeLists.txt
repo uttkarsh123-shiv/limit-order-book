@@ -8,6 +8,7 @@ set(SOURCES
     src/main.cpp
     src/OrderBook.cpp
     src/MatchingEngine.cpp
+    src/TradeLog.cpp
 )
 
 add_executable(limit_order_book ${SOURCES})

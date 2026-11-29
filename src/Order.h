@@ -10,17 +10,19 @@ enum class Side {
 
 // Represents a single limit order placed by a participant
 struct Order {
-    uint64_t    id;        // unique order identifier
-    Side        side;      // BUY or SELL
-    std::string ticker;    // stock symbol e.g. "AAPL"
-    double      price;     // limit price
-    int         quantity;  // number of shares
-    uint64_t    timestamp; // sequence counter for time priority
+    uint64_t    id;
+    Side        side;
+    std::string ticker;
+    double      price;
+    int         quantity;
+    uint64_t    timestamp;
+    bool        cancelled = false; // marked true when cancel() is called
 
     Order(uint64_t id, Side side, const std::string& ticker,
           double price, int quantity, uint64_t timestamp)
         : id(id), side(side), ticker(ticker),
-          price(price), quantity(quantity), timestamp(timestamp) {}
+          price(price), quantity(quantity), timestamp(timestamp),
+          cancelled(false) {}
 };
 
 // Represents a completed fill between a buyer and a seller
@@ -29,8 +31,8 @@ struct Trade {
     std::string ticker;
     uint64_t    buyOrderId;
     uint64_t    sellOrderId;
-    double      price;     // price at which the trade executed
-    int         quantity;  // shares exchanged
+    double      price;
+    int         quantity;
     uint64_t    timestamp;
 
     Trade(uint64_t tradeId, const std::string& ticker,

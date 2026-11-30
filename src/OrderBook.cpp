@@ -70,6 +70,29 @@ Order& OrderBook::getOrderRef(uint64_t id, Side side) {
     throw std::runtime_error("Order id not found for indexing");
 }
 
+double OrderBook::bestBidPrice() const {
+    return hasBid() ? bids_.begin()->first : 0.0;
+}
+
+double OrderBook::bestAskPrice() const {
+    return hasAsk() ? asks_.begin()->first : 0.0;
+}
+
+double OrderBook::midPrice() const {
+    if (!hasBid() || !hasAsk()) return 0.0;
+    return (bestBidPrice() + bestAskPrice()) / 2.0;
+}
+
+double OrderBook::spread() const {
+    if (!hasBid() || !hasAsk()) return 0.0;
+    return bestAskPrice() - bestBidPrice();
+}
+
+double OrderBook::spreadPct() const {
+    double mid = midPrice();
+    return (mid > 0.0) ? (spread() / mid) * 100.0 : 0.0;
+}
+
 void OrderBook::printDepth(int levels) const {
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "  ASK\n";

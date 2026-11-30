@@ -70,9 +70,31 @@ Order& OrderBook::getOrderRef(uint64_t id, Side side) {
     throw std::runtime_error("Order id not found for indexing");
 }
 
+double OrderBook::bestBidPrice() const {
+    return hasBid() ? bids_.begin()->first : 0.0;
+}
+
+double OrderBook::bestAskPrice() const {
+    return hasAsk() ? asks_.begin()->first : 0.0;
+}
+
+double OrderBook::midPrice() const {
+    if (!hasBid() || !hasAsk()) return 0.0;
+    return (bestBidPrice() + bestAskPrice()) / 2.0;
+}
+
+double OrderBook::spread() const {
+    if (!hasBid() || !hasAsk()) return 0.0;
+    return bestAskPrice() - bestBidPrice();
+}
+
+double OrderBook::spreadPct() const {
+    double mid = midPrice();
+    return (mid > 0.0) ? (spread() / mid) * 100.0 : 0.0;
+}
+
 void OrderBook::printDepth(int levels) const {
     std::cout << std::fixed << std::setprecision(2);
-    std::cout << "  ASK\n";
 
     std::vector<std::pair<double, int>> askLevels;
     for (auto& [price, q] : asks_) {
@@ -85,12 +107,33 @@ void OrderBook::printDepth(int levels) const {
         if (total > 0) askLevels.push_back({price, total});
         if ((int)askLevels.size() == levels) break;
     }
+
+    // Header
+    std::cout << "  " << std::string(34, '-') << "\n";
+    std::cout << "  " << std::setw(10) << "PRICE"
+              << std::setw(10) << "QTY"
+              << "   SIDE\n";
+    std::cout << "  " << std::string(34, '-') << "\n";
+
+    // Asks printed worst → best (reversed) so best ask sits closest to spread
     for (auto it = askLevels.rbegin(); it != askLevels.rend(); ++it)
-        std::cout << "  " << std::setw(8) << it->first
-                  << "  |  " << it->second << "\n";
+        std::cout << "  " << std::setw(10) << it->first
+                  << std::setw(10) << it->second
+                  << "   ASK\n";
 
-    std::cout << "  ----------\n";
+    // Spread line
+    if (hasBid() && hasAsk()) {
+        std::cout << "  " << std::string(34, '-') << "\n";
+        std::cout << "  Mid: " << std::setw(8) << midPrice()
+                  << "   Spread: " << std::setw(6) << spread()
+                  << "  (" << std::setprecision(4) << spreadPct() << "%)\n";
+        std::cout << std::setprecision(2);
+        std::cout << "  " << std::string(34, '-') << "\n";
+    } else {
+        std::cout << "  " << std::string(34, '-') << "\n";
+    }
 
+    // Bids best → worst
     int count = 0;
     for (auto& [price, q] : bids_) {
         int total = 0;
@@ -100,10 +143,11 @@ void OrderBook::printDepth(int levels) const {
             tmp.pop();
         }
         if (total > 0) {
-            std::cout << "  " << std::setw(8) << price
-                      << "  |  " << total << "\n";
+            std::cout << "  " << std::setw(10) << price
+                      << std::setw(10) << total
+                      << "   BID\n";
             if (++count == levels) break;
         }
     }
-    std::cout << "  BID\n";
+    std::cout << "  " << std::string(34, '-') << "\n";
 }

@@ -27,6 +27,19 @@ public:
     // Used by MatchingEngine to build the O(1) cancel index.
     Order& getOrderRef(uint64_t id, Side side);
 
+    // Price-only helpers — used by display layer for spread/mid calculation
+    double bestBidPrice() const;
+    double bestAskPrice() const;
+
+    // Mid-price = (bestBid + bestAsk) / 2
+    double midPrice() const;
+
+    // Spread = bestAsk - bestBid
+    double spread() const;
+
+    // Spread as percentage of mid price
+    double spreadPct() const;
+
     void printDepth(int levels = 5) const;
 
 private:

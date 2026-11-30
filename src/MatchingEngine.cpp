@@ -1,5 +1,6 @@
 #include "MatchingEngine.h"
 #include <iostream>
+#include <iomanip>
 #include <algorithm>
 
 std::vector<Trade> MatchingEngine::placeOrder(Side side, const std::string& ticker,
@@ -80,6 +81,18 @@ std::vector<Trade> MatchingEngine::match(Order& incoming, OrderBook& book) {
 void MatchingEngine::printAllBooks() const {
     for (auto& [ticker, book] : books_) {
         std::cout << "\n=== Order Book: " << ticker << " ===\n";
+        std::cout << std::fixed << std::setprecision(2);
+        if (book.hasBid() && book.hasAsk()) {
+            std::cout << "  Best Bid: " << book.bestBidPrice()
+                      << "   Best Ask: " << book.bestAskPrice()
+                      << "   Mid: " << book.midPrice()
+                      << "   Spread: " << book.spread()
+                      << " (" << std::setprecision(4) << book.spreadPct() << "%)\n";
+        } else if (book.hasBid()) {
+            std::cout << "  Best Bid: " << book.bestBidPrice() << "   (no asks)\n";
+        } else if (book.hasAsk()) {
+            std::cout << "  Best Ask: " << book.bestAskPrice() << "   (no bids)\n";
+        }
         book.printDepth();
     }
 }

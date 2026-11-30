@@ -23,6 +23,24 @@ public:
     // Returns 0.0 if no trades exist for that ticker
     double vwap(const std::string& ticker) const;
 
+    // Total shares traded for a ticker
+    int totalVolume(const std::string& ticker) const;
+
+    // Highest trade price for a ticker
+    double highPrice(const std::string& ticker) const;
+
+    // Lowest trade price for a ticker
+    double lowPrice(const std::string& ticker) const;
+
+    // Number of trades for a ticker
+    int tradeCount(const std::string& ticker) const;
+
+    // Print a full summary for a ticker: count, volume, high, low, VWAP
+    void printStats(const std::string& ticker) const;
+
+    // Print stats for every ticker seen in the log
+    void printAllStats() const;
+
     // Total number of trades recorded
     int size() const { return static_cast<int>(trades_.size()); }
 

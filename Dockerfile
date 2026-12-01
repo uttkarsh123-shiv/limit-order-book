@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────
 # Stage 1: builder
-# Full GCC image — compiles the project
+# Full GCC 13 image — compiles the project
 # ─────────────────────────────────────────────
 FROM gcc:13 AS builder
 
@@ -18,10 +18,14 @@ RUN cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
 
 # ─────────────────────────────────────────────
 # Stage 2: runtime
-# Minimal debian image — only the binary
-# Final image is ~120MB instead of ~1.4GB
+# Use debian:trixie-slim — ships libstdc++ compatible with GCC 13
+# Final image ~120MB vs ~1.4GB builder
 # ─────────────────────────────────────────────
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
+
+RUN apt-get update \
+ && apt-get install -y libstdc++6 \
+ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

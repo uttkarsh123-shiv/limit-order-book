@@ -57,9 +57,58 @@ Image on Docker Hub: [utkarsh904/limit-order-book](https://hub.docker.com/r/utka
 
 The image uses a two-stage build — GCC 13 compiles the binary, then only the binary is copied into a minimal `debian:trixie-slim` runtime (~120MB total).
 
+## Benchmark Results
+
+Measured on Windows, MinGW GCC 16.2, Release build (`-O2`), seed=42.
+
+```
+Config:
+  Orders     : 100,000
+  Tickers    : AAPL, GOOG, MSFT, AMZN
+  Cancel rate: ~20%
+  Seed       : 42 (deterministic)
+  Warmup     : 1,000 orders (excluded from timing)
+
+Throughput:
+  Total events      : 120,182  (100k orders + 20k cancel events)
+  Orders placed     : 100,000
+  Cancel attempts   :  20,182
+  Successful cancels:   6,024
+  Total time        :  163.61 ms
+  Throughput        :  734,572 events/sec
+
+Latency (per event):
+  Min  :  0.00 µs
+  Avg  :  1.28 µs
+  p50  :  0.90 µs
+  p95  :  3.60 µs
+  p99  :  6.80 µs
+  Max  : 1916.00 µs  (occasional OS jitter)
+
+Execution results:
+  Trades matched : 89,870
+  AAPL VWAP      : 104.4490
+  GOOG VWAP      : 2921.7723
+  MSFT VWAP      : 207.3856
+  AMZN VWAP      : 3439.8157
+
+Depth degradation (O(log n) validation):
+  Depth    100 →  3,598,416 orders/sec
+  Depth  1,000 →  2,401,536 orders/sec
+  Depth 10,000 →  3,173,595 orders/sec
+  Depth 50,000 →  4,405,286 orders/sec
+```
+
+Run it yourself:
+```bash
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/bench
+```
+
 ---
 
-## Build
+
 
 ```bash
 # Windows (MinGW)

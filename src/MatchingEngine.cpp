@@ -4,14 +4,12 @@
 #include <algorithm>
 
 std::vector<Trade> MatchingEngine::placeOrder(Side side, const std::string& ticker,
-                                               double price, int quantity) {
+                                               Price price, int quantity) {
     Order incoming(nextOrderId_++, side, ticker, price, quantity, ++timestamp_);
     OrderBook& book = books_[ticker];
     return match(incoming, book);
 }
 
-// Mark order as cancelled via the O(1) index.
-// The order stays in its queue but gets skipped during matching.
 bool MatchingEngine::cancelOrder(uint64_t orderId) {
     auto it = orderIndex_.find(orderId);
     if (it == orderIndex_.end()) return false;
@@ -24,7 +22,6 @@ std::vector<Trade> MatchingEngine::match(Order& incoming, OrderBook& book) {
     std::vector<Trade> trades;
 
     while (incoming.quantity > 0) {
-        // Drain any cancelled orders from the top of the opposite side
         if (incoming.side == Side::BUY) {
             while (book.hasAsk() && book.bestAsk().cancelled)
                 book.popBestAsk();
@@ -41,12 +38,9 @@ std::vector<Trade> MatchingEngine::match(Order& incoming, OrderBook& book) {
 
         if (!canMatch) break;
 
-        Order& resting = (incoming.side == Side::BUY)
-                             ? book.bestAsk()
-                             : book.bestBid();
-
-        int    fillQty   = std::min(incoming.quantity, resting.quantity);
-        double fillPrice = resting.price;
+        Order& resting  = (incoming.side == Side::BUY) ? book.bestAsk() : book.bestBid();
+        int    fillQty  = std::min(incoming.quantity, resting.quantity);
+        Price  fillPrice = resting.price; // fixed-point cents — exact
 
         uint64_t buyId  = (incoming.side == Side::BUY)  ? incoming.id : resting.id;
         uint64_t sellId = (incoming.side == Side::SELL) ? incoming.id : resting.id;
@@ -59,19 +53,13 @@ std::vector<Trade> MatchingEngine::match(Order& incoming, OrderBook& book) {
 
         if (resting.quantity == 0) {
             orderIndex_.erase(resting.id);
-            if (incoming.side == Side::BUY)  book.popBestAsk();
-            else                              book.popBestBid();
+            if (incoming.side == Side::BUY) book.popBestAsk();
+            else                             book.popBestBid();
         }
     }
 
-    // Rest the remainder and index it for fast cancel lookup
     if (incoming.quantity > 0) {
         book.addOrder(incoming);
-        // Index the pointer to the order now sitting in the book's queue
-        Order& resting = (incoming.side == Side::BUY)
-                             ? book.bestBid()   // just added, it's at top if only one
-                             : book.bestAsk();
-        // Walk to find our order by id (safe: we just inserted at this price level)
         orderIndex_[incoming.id] = &book.getOrderRef(incoming.id, incoming.side);
     }
 
@@ -83,15 +71,15 @@ void MatchingEngine::printAllBooks() const {
         std::cout << "\n=== Order Book: " << ticker << " ===\n";
         std::cout << std::fixed << std::setprecision(2);
         if (book.hasBid() && book.hasAsk()) {
-            std::cout << "  Best Bid: " << book.bestBidPrice()
-                      << "   Best Ask: " << book.bestAskPrice()
-                      << "   Mid: " << book.midPrice()
-                      << "   Spread: " << book.spread()
+            std::cout << "  Best Bid: " << toDouble(book.bestBidPrice())
+                      << "   Best Ask: " << toDouble(book.bestAskPrice())
+                      << "   Mid: "      << book.midPrice()
+                      << "   Spread: "   << book.spread()
                       << " (" << std::setprecision(4) << book.spreadPct() << "%)\n";
         } else if (book.hasBid()) {
-            std::cout << "  Best Bid: " << book.bestBidPrice() << "   (no asks)\n";
+            std::cout << "  Best Bid: " << toDouble(book.bestBidPrice()) << "   (no asks)\n";
         } else if (book.hasAsk()) {
-            std::cout << "  Best Ask: " << book.bestAskPrice() << "   (no bids)\n";
+            std::cout << "  Best Ask: " << toDouble(book.bestAskPrice()) << "   (no bids)\n";
         }
         book.printDepth();
     }

@@ -7,8 +7,13 @@
 #include "Order.h"
 
 // OrderBook holds all resting bid and ask orders for a single ticker.
-// Bids: sorted highest price first (std::greater)
-// Asks: sorted lowest price first (default)
+//
+// Map key is Price (int64_t cents) — exact integer comparison.
+// Using double as a map key would cause two prices that look equal
+// (e.g. 150.10 + 0.20 vs 150.30) to land on different levels.
+//
+// Bids: sorted highest price first (std::greater<Price>)
+// Asks: sorted lowest price first (default ascending)
 // Within each price level, orders are FIFO — time priority.
 class OrderBook {
 public:
@@ -23,26 +28,21 @@ public:
     void popBestBid();
     void popBestAsk();
 
-    // Returns a stable reference to the order with given id on the given side.
-    // Used by MatchingEngine to build the O(1) cancel index.
     Order& getOrderRef(uint64_t id, Side side);
 
-    // Price-only helpers — used by display layer for spread/mid calculation
-    double bestBidPrice() const;
-    double bestAskPrice() const;
+    // Returns fixed-point Price (int64_t cents)
+    Price bestBidPrice() const;
+    Price bestAskPrice() const;
 
-    // Mid-price = (bestBid + bestAsk) / 2
-    double midPrice() const;
-
-    // Spread = bestAsk - bestBid
-    double spread() const;
-
-    // Spread as percentage of mid price
+    // Display only — returns double for printing, never use as key
+    double midPrice()  const;
+    double spread()    const;
     double spreadPct() const;
 
     void printDepth(int levels = 5) const;
 
 private:
-    std::map<double, std::queue<Order>, std::greater<double>> bids_;
-    std::map<double, std::queue<Order>>                       asks_;
+    // Key: Price (int64_t cents) — exact integer, no floating-point rounding
+    std::map<Price, std::queue<Order>, std::greater<Price>> bids_;
+    std::map<Price, std::queue<Order>>                      asks_;
 };

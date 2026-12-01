@@ -174,7 +174,7 @@ int main() {
         for (int i = 0; i < depth; ++i)
             depthLog.recordAll(depthEngine.placeOrder(
                 Side::SELL, "AAPL",
-                200.0 + i * 0.01,   // spread out so nothing matches
+                toPrice(200.0) + i,   // spread out so nothing matches (each 1 cent apart)
                 100
             ));
 
@@ -187,7 +187,7 @@ int main() {
             if (ev.type == WorkloadEvent::Type::PLACE)
                 depthLog.recordAll(depthEngine.placeOrder(
                     Side::BUY, "AAPL",
-                    140.0 + (ev.quantity % 10) * 0.01,  // below all asks
+                    toPrice(140.0) + (ev.quantity % 10),  // below all asks in cents
                     ev.quantity
                 ));
         auto de = std::chrono::steady_clock::now();

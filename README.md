@@ -1,5 +1,9 @@
 # limit-order-book
 
+![CI](https://github.com/uttkarsh123-shiv/limit-order-book/actions/workflows/ci.yml/badge.svg)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+
 A limit order book simulator written in C++17, implementing the core matching engine mechanics found in real financial exchanges — price-time priority, partial fills, order cancellation, and per-ticker statistics.
 
 ---
@@ -127,6 +131,8 @@ Requires: CMake 3.16+, C++17 compiler (GCC / Clang / MSVC).
 - **Floating-point prices** — `double` can accumulate rounding error at extreme prices
 - **Lazy cancel memory** — cancelled orders remain in queues until encountered during matching
 - **No network layer** — no FIX protocol or socket interface
+
+See [LIMITATIONS.md](LIMITATIONS.md) for root causes and production-grade fixes for each constraint.
 
 ---
 

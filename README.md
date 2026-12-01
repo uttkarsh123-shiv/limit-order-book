@@ -3,6 +3,7 @@
 ![CI](https://github.com/uttkarsh123-shiv/limit-order-book/actions/workflows/ci.yml/badge.svg)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
+![Docker](https://img.shields.io/docker/pulls/utkarsh904/limit-order-book)
 
 A limit order book simulator written in C++17, implementing the core matching engine mechanics found in real financial exchanges — price-time priority, partial fills, order cancellation, and per-ticker statistics.
 
@@ -40,6 +41,21 @@ src/
   TradeLog.h/.cpp        — Fill history, VWAP, per-ticker stats
   main.cpp               — Simulation demo (AAPL + GOOG scenarios)
 ```
+
+---
+
+## Docker
+
+Pull and run without building from source:
+
+```bash
+docker pull utkarsh904/limit-order-book
+docker run --rm utkarsh904/limit-order-book
+```
+
+Image on Docker Hub: [utkarsh904/limit-order-book](https://hub.docker.com/r/utkarsh904/limit-order-book)
+
+The image uses a two-stage build — GCC 13 compiles the binary, then only the binary is copied into a minimal `debian:trixie-slim` runtime (~120MB total).
 
 ---
 

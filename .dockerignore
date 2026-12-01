@@ -1,0 +1,13 @@
+build/
+build-win/
+.git/
+.github/
+*.exe
+*.o
+*.obj
+*.a
+*.lib
+.vscode/
+.idea/
+CMakeCache.txt
+CMakeFiles/

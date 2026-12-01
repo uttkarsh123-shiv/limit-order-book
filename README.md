@@ -1,5 +1,9 @@
 # limit-order-book
 
+![CI](https://github.com/uttkarsh123-shiv/limit-order-book/actions/workflows/ci.yml/badge.svg)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+
 A limit order book simulator written in C++17, implementing the core matching engine mechanics found in real financial exchanges — price-time priority, partial fills, order cancellation, and per-ticker statistics.
 
 ---

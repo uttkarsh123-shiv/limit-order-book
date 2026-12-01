@@ -132,6 +132,8 @@ Requires: CMake 3.16+, C++17 compiler (GCC / Clang / MSVC).
 - **Lazy cancel memory** — cancelled orders remain in queues until encountered during matching
 - **No network layer** — no FIX protocol or socket interface
 
+See [LIMITATIONS.md](LIMITATIONS.md) for root causes and production-grade fixes for each constraint.
+
 ---
 
 ## Roadmap
